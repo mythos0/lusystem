@@ -44,11 +44,10 @@ class CloudflaredTunnel(private val context: Context) {
                 pb.redirectErrorStream(true)
                 val proc = pb.start()
                 process = proc
-                log("cloudflared started (pid ${proc.pid()})")
+                log("cloudflared started")
                 val reader = BufferedReader(InputStreamReader(proc.inputStream))
-                var line: String?
-                while (running && reader.readLine().also { line = it } != null) {
-                    val l = line ?: continue
+                while (running) {
+                    val l = reader.readLine() ?: break
                     log(l.take(300))
                     val m = TUNNEL_URL_REGEX.find(l)
                     if (m != null) {

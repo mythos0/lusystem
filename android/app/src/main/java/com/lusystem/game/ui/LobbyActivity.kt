@@ -280,7 +280,7 @@ class LobbyActivity : Activity() {
                             ssid = r.softApConfiguration.ssid ?: "?"
                             key = r.softApConfiguration.passphrase ?: "?"
                         } else if (r?.wifiConfiguration != null) {
-                            ssid = r.wifiConfiguration?.ssid ?: "?"
+                            ssid = r.wifiConfiguration?.SSID ?: "?"
                             key = r.wifiConfiguration?.preSharedKey ?: "?"
                         }
                     } catch (e: Exception) {}

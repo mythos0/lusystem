@@ -22,7 +22,6 @@ import com.lusystem.game.game.Engine
 import com.lusystem.game.game.GEvent
 import com.lusystem.game.game.HomeEvent
 import com.lusystem.game.game.LegalMove
-import com.lusystem.game.game.MatchDriver
 import com.lusystem.game.game.MatchEndEvent
 import com.lusystem.game.game.MatchStartEvent
 import com.lusystem.game.game.MoveEvent
@@ -38,6 +37,7 @@ import com.lusystem.game.game.WinEvent
 import com.lusystem.game.net.GuestSession
 import com.lusystem.game.net.HostHub
 import com.lusystem.game.net.HostSession
+import com.lusystem.game.net.MatchDriver
 import com.lusystem.game.net.NotifyCenter
 import com.lusystem.game.net.ServerLink
 import com.lusystem.game.premium.ThemeManager
@@ -209,7 +209,7 @@ class GameActivity : Activity() {
         specs.forEach { seatNames[it.seat] = it.name; seatKinds[it.seat] = it.kind }
         board.players = specs
         board.updateTokens(eng.tokens)
-        refreshSeats(eng)
+        refreshSeats(specs)
         drv.start()
     }
 
@@ -222,7 +222,7 @@ class GameActivity : Activity() {
         eng.players.forEach { seatNames[it.seat] = it.name; seatKinds[it.seat] = it.kind }
         board.players = eng.players
         board.updateTokens(eng.tokens)
-        refreshSeats(eng)
+        refreshSeats(eng.players)
         // replay anything already emitted
         handleEvents(eng.eventsSince(0).drop(1), animate = false)
     }

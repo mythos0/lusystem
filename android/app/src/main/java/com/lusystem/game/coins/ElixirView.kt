@@ -82,7 +82,7 @@ object ElixirArt {
     private const val GOLD_MID = 0xFFFFB300.toInt()
     private const val GOLD_BOT = 0xFFE65100.toInt()
     private const val GLASS = 0x66FFFFFF
-    private const val GLASS_EDGE = 0xB3FFFFFF
+    private const val GLASS_EDGE = -0x4C000001 // 0xB3FFFFFF as signed Int (66% white)
 
     fun draw(canvas: Canvas, w: Float, h: Float, t: Float, level: Float, celebrating: Boolean, reuse: android.graphics.Paint? = null) {
         if (w <= 4f || h <= 4f) return

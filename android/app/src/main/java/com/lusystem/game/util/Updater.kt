@@ -109,7 +109,7 @@ object Updater {
                     }
                 }
                 if (!tmp.renameTo(dest)) {
-                    tmp.copyTo(dest.outputStream())
+                    dest.outputStream().use { fos -> tmp.inputStream().use { it.copyTo(fos) } }
                     tmp.delete()
                 }
                 progress(100)

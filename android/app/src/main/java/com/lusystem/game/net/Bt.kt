@@ -7,6 +7,8 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothServerSocket
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import com.lusystem.game.game.PlayerSpec
+import com.lusystem.game.game.ShadowEngine
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -96,7 +98,6 @@ class BtHost(private val session: HostSession) {
 
     private fun serve(sock: BluetoothSocket) {
         try {
-            sock.soTimeout = 70000
             val input = BufferedInputStream(sock.inputStream)
             val output = BufferedOutputStream(sock.outputStream)
             while (running) {
@@ -127,7 +128,6 @@ class BtConn(private val sock: BluetoothSocket) {
     fun request(op: String, args: JSONObject = JSONObject(), timeoutMs: Int = 30000): JSONObject {
         val req = JSONObject(args.toString()).put("op", op)
         synchronized(sendLock) {
-            sock.soTimeout = timeoutMs
             Bt.writeFrame(output, req)
             val resp = Bt.readFrame(input) ?: throw java.io.IOException("connection closed")
             return resp

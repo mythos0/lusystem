@@ -94,18 +94,61 @@ object ServerLink {
         wantRunning = false
     }
 
+    /** Always-on mode: keep the link alive even when the app is backgrounded (LinkService). */
+    @Volatile var alwaysOn = false
+
+    private val monitor = Object()
+    @Volatile private var forceDiscover = false
+
+    /** Interruptible sleep so [kick] can wake the loop instantly. */
+    private fun sleepQuiet(ms: Long) {
+        synchronized(monitor) { monitor.wait(ms) }
+    }
+
+    /** Force immediate re-discovery + reconnect (watchdog / network change). */
+    fun kick() {
+        forceDiscover = true
+        session = null
+        baseUrl = null
+        synchronized(monitor) { monitor.notifyAll() }
+    }
+
+    /** Ensure a working tunnel URL + LXA session; true when ready. */
+    fun ensureSession(): Boolean {
+        if (session != null && baseUrl != null) return true
+        if (baseUrl == null && !discover()) return false
+        return hello()
+    }
+
+    /** Authenticated POST to the LuServer; null on transport failure. */
+    fun apiPost(path: String, body: JSONObject): HttpResult? {
+        val base = baseUrl ?: return null
+        return try {
+            Http.postJson(base.trimEnd('/') + path, body, sessionHeaders(), 15000)
+        } catch (_: Exception) { null }
+    }
+
+    /** Authenticated GET to the LuServer; null on transport failure. */
+    fun apiGet(path: String): HttpResult? {
+        val base = baseUrl ?: return null
+        return try {
+            Http.getJson(base.trimEnd('/') + path, sessionHeaders(), 15000)
+        } catch (_: Exception) { null }
+    }
+
     private fun loop() {
         var lastDiscoveryAttempt = 0L
         while (true) {
             try {
-                if (!wantRunning) {
+                if (!wantRunning && !alwaysOn) {
                     _state.value = State.Disconnected
-                    Thread.sleep(1500)
+                    sleepQuiet(1500)
                     continue
                 }
                 if (baseUrl == null || session == null) {
                     val now = System.currentTimeMillis()
-                    if (now - lastDiscoveryAttempt > 45000) {
+                    if (forceDiscover || now - lastDiscoveryAttempt > 45000) {
+                        forceDiscover = false
                         lastDiscoveryAttempt = now
                         _state.value = State.Discovering
                         if (discover()) {
@@ -114,7 +157,7 @@ object ServerLink {
                     }
                     if (session == null) {
                         if (_state.value !is State.Error) _state.value = State.Disconnected
-                        Thread.sleep(5000)
+                        sleepQuiet(5000)
                         continue
                     }
                 }
@@ -159,13 +202,13 @@ object ServerLink {
                         if (now - lastStatusSent > 30000) sendStatus(currentStatus, force = true)
                     }
                 } else {
-                    Thread.sleep(3000)
+                    sleepQuiet(3000)
                 }
             } catch (e: Exception) {
                 _state.value = State.Disconnected
                 baseUrl = null
                 session = null
-                Thread.sleep(8000)
+                sleepQuiet(8000)
             }
         }
     }

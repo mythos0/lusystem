@@ -327,7 +327,7 @@ class Engine(val players: List<PlayerSpec>, val rules: RuleOptions, val seed: Lo
         return count >= 2
     }
 
-    private fun countOnTrack(q: Int, trackIdx: Int): Int {
+    internal fun countOnTrack(q: Int, trackIdx: Int): Int {
         var c = 0
         for (j in 0 until 4) {
             val s = tokens[q][j]

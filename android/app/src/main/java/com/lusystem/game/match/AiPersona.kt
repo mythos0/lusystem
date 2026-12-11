@@ -119,7 +119,8 @@ class PersonaAvatar(val label: String, val seed: Long) : Drawable() {
     }
 
     override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-    override fun getOpacity(): android.graphics.PixelFormat = android.graphics.PixelFormat.TRANSLUCENT
+    @Suppress("DEPRECATION")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
 }
 

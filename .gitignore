@@ -28,3 +28,7 @@ artifacts/
 # Misc
 .DS_Store
 *.log
+
+# Signing secrets (keep out of the repo!)
+keystore.properties
+*.jks

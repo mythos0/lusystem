@@ -296,7 +296,7 @@ class BoardView @JvmOverloads constructor(
         }
         val idx = same.indexOf(seat to tokenIdx)
         if (idx <= 0) return 0f to 0f
-        val ang = (idx * Math.PI / 3.0).toFloat()
+        val ang = idx * Math.PI / 3.0
         return (Math.cos(ang) * cellSize * 0.16).toFloat() to (Math.sin(ang) * cellSize * 0.16).toFloat()
     }
 
@@ -516,7 +516,7 @@ class DiceView @JvmOverloads constructor(
 
     fun spin(finalValue: Int, onSettled: (() -> Unit)? = null) {
         spinning = true
-        post(spin)
+        post(spinner)
         postDelayed({
             spinning = false
             value = finalValue

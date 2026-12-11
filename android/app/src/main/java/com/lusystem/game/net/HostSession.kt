@@ -246,12 +246,15 @@ class HostSession(
 
     private fun addSeat(kind: PlayerKind, name: String, level: Int): Int? {
         if (started) return null
-        synchronized(lock) {
-            val seat = seats.indexOfFirst { it == null }
-            if (seat < 0) return null
-            seats[seat] = PlayerSpec(seat, kind, name, level)
-            playerStatus[seat] = "lobby"
+        val seat = synchronized(lock) {
+            val s = seats.indexOfFirst { it == null }
+            if (s >= 0) {
+                seats[s] = PlayerSpec(s, kind, name, level)
+                playerStatus[s] = "lobby"
+            }
+            s
         }
+        if (seat < 0) return null
         bumpLobby()
         return seat
     }

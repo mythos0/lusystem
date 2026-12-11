@@ -1,64 +1,67 @@
-# LuSystem
+# LuSystem 🎲
 
-**The best Ludo game for Android** — play together on one phone, over the same WiFi,
-over a phone hotspot, over Bluetooth, or through a Cloudflare tunnel — with smart AI
-opponents and a live premium item economy powered by your own Windows server.
+**The Ludo Universe System** — a modern, premium Ludo game for Android with your own
+Windows server backend that streams premium content and realtime messages to players.
 
-![platform](https://img.shields.io/badge/platform-Android%2024%2B-arm64) ![license](https://img.shields.io/badge/license-MIT-blue)
+![platform](https://img.shields.io/badge/platform-Android-3DDC84) ![api](https://img.shields.io/badge/minSdk-24-blue) ![kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF) ![license](https://img.shields.io/badge/license-MIT-green)
 
-## Features
+## Play anywhere — 6 modes
 
-- Classic 4-player Ludo with configurable rules (see [GAME_PLAN.md](GAME_PLAN.md))
-- Pass & Play (1 phone), vs AI (3 difficulty levels), any mix of human/AI seats
-- **Same WiFi multiplayer** — host on one phone, others join
-- **Hotspot share** — host starts an Android local hotspot, friends connect, play offline
-- **Bluetooth multiplayer** — RFCOMM, no network needed at all
-- **Tunnel share** — host runs the bundled official Cloudflare `libcloudflared`
-  (arm64) and shares a `trycloudflare.com` join link
-- **Premium shop** backed by the owner's Windows server ([lusystem-server](https://github.com/mythos0/lusystem-server)):
-  request premium boards / tokens / dice / effect packs, receive **gifted items in
-  realtime** and use them instantly — no app restart needed for live item types
-  (restart-required types show a clear prompt)
-- **Realtime server notifications with images** (broadcast or targeted)
-- Passwordless custom auth (**LXA-1**, see [AUTH_SPEC.md](AUTH_SPEC.md))
-- Auto-discovery of the server's current tunnel link via `server/tunnel.json`
-
-## Docs
-
-| Doc | Content |
+| Mode | How |
 |---|---|
-| [GAME_PLAN.md](GAME_PLAN.md) | Full game plan: rules, modes, AI, UX, permissions, premium economy, testing, release |
-| [AUTH_SPEC.md](AUTH_SPEC.md) | LXA-1 passwordless handshake spec |
-| [NETWORK_PROTOCOL.md](NETWORK_PROTOCOL.md) | Game host protocol + premium server protocol |
-| [PREMIUM_SERVER.md](PREMIUM_SERVER.md) | How the Windows server serves premium objs, gifts & notifications |
+| **Pass & Play** | 2–4 players on one device |
+| **VS AI** | 3 AI difficulties (Rookie / Smart / Master) with threat modeling |
+| **Same WiFi** | host + join with automatic discovery |
+| **Hotspot** | phone hotspot table play — auto gateway detection |
+| **Bluetooth** | RFCOMM pairing, no internet needed |
+| **LuServer Online** | relayed through your own Windows server (see below) |
 
-## Install
+## Highlights
 
-Grab `LuSystem-vX.Y.Z.apk` from [Releases](https://github.com/mythos0/lusystem/releases)
-and install it on any Android 7.0+ (arm64) phone. The APK bundles Cloudflare
-`libcloudflared` for tunnel share hosting (adds ~28 MB).
+- 60 fps custom-rendered board: hop arcs, squash & stretch, particles, 3D dice tumble,
+  confetti, fireworks — plus haptics and fully synthesized sound (no asset bloat).
+- Deep rule customization (tokens per player, blocking, exact finish, turn timer, …)
+  with Classic / Quick / Marathon presets.
+- 6 themes × light/dark + Material You dynamic color; board, token and dice skins.
+- **Premium store powered by LuServer**: premium 3D `.obj` items (boards, tokens, dice)
+  live on your Windows PC. Players request an item → you approve it on the server
+  dashboard → the item is pushed straight into the player's phone through Cloudflare
+  tunnels and becomes playable **without restart** (or with a clean "restart needed"
+  prompt when required).
+- **Realtime server notifications with images** — to all active players or selected ones.
+- **Gift premium items** to active players anytime.
+- **Always-on link**: the app keeps its Cloudflare tunnel alive with an auto-restart
+  watchdog, so your server can always reach online players.
+- **Passwordless custom auth (LXA)**: EC keypairs + ECDH-issued device secrets + HMAC
+  request signing + AES-GCM payloads — the tunnel links are useless to anyone but your
+  server and the exact device.
+- **Self-updating**: the app checks this repo's Releases, downloads, and installs only
+  after you approve.
+
+The server link is published (encrypted) to [`config/server-link.json`](config/server-link.json)
+by LuServer on every tunnel start — players never enter an address.
+
+## Documentation
+
+- Full design & architecture: [GAME_PLAN.md](GAME_PLAN.md)
+- Server software: [lusystem-server](https://github.com/mythos0/lusystem-server)
 
 ## Build
 
 ```bash
-cd android
-./gradlew assembleRelease   # or assembleDebug
+git clone https://github.com/mythos0/lusystem
+cd lusystem
+gradle assembleRelease   # or open in Android Studio
 ```
 
-Requires JDK 17+ and Android SDK 35. No third-party runtime dependencies.
+Signed release APKs are attached to [Releases](https://github.com/mythos0/lusystem/releases).
 
-## Repository layout
+## Permissions
 
-```
-GAME_PLAN.md            full game plan (start here)
-AUTH_SPEC.md            LXA-1 auth spec
-NETWORK_PROTOCOL.md     wire protocol
-PREMIUM_SERVER.md       premium/notify/gift server integration
-server/tunnel.json      auto-updated server tunnel link (signed)
-android/                the Android app (Kotlin)
-docs/                   visual-check screenshots
-```
+INTERNET / network & Bluetooth (multiplayer + discovery), POST_NOTIFICATIONS (server
+messages), FOREGROUND_SERVICE (always-on link), RECEIVE_BOOT_COMPLETED (restore link),
+REQUEST_INSTALL_PACKAGES (self-update), VIBRATE (haptics). No location is collected.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

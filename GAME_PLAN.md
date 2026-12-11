@@ -1,251 +1,405 @@
-# LuSystem — Full Game Plan (v1.0)
+# LuSystem — Master Game & Platform Plan
 
-> **LuSystem** is the best Ludo experience on Android: instant local play, same-WiFi /
-> hotspot / Bluetooth / Cloudflare-tunnel multiplayer, smart AI opponents, and a live
-> premium item economy powered by the owner's Windows server
-> (**LuSystem Server**, see the `lusystem-server` repository).
-
----
-
-## 1. Vision & pillars
-
-| Pillar | Meaning |
-|---|---|
-| **Play anywhere, together** | 4 people, one phone (pass & play) or everyone's own phone over WiFi / hotspot / Bluetooth — no internet needed. Optional Cloudflare tunnel share lets a friend join from anywhere. |
-| **Feels premium** | 60 fps canvas board, smooth step animations, dice physics feel, capture & victory effects, rich color themes. |
-| **Smart opponents** | 3 AI difficulty levels that actually play Ludo well (not random). |
-| **Live premium economy** | Premium boards / tokens / dice / effects live on the owner's Windows server. Players request items, the owner approves or gifts them, and items arrive **on the phone in realtime** — applied live, no app restart needed (or an explicit "restart needed" prompt when unavoidable). |
-| **Zero-password security** | Custom **LXA-1** handshake (HMAC challenge/response with device-scoped keys) — players never type a password. |
+**Project:** LuSystem ("Ludo Universe System")
+**Android game repo:** `mythos0/lusystem` · **Windows server repo:** `mythos0/lusystem-server`
+**Version:** 1.0 · **Status:** Active development
 
 ---
 
-## 2. Game rules specification (Classic Ludo, configurable)
+## 1. Vision & Pillars
 
-### 2.1 Board
-- 15×15 grid, classic cross.
-- 4 home bases (6×6 corners): **Red** top-left, **Green** top-right, **Yellow** bottom-right, **Blue** bottom-left.
-- 52-cell shared track (clockwise), 4 start cells (indices 0, 13, 26, 39), 4 star safe cells (8, 21, 34, 47) — 8 safe cells total.
-- Per color: 6-cell home column (5 colored + center home). Token path = 57 steps: 51 on the ring (steps 0–50), 5 home column (51–55), finish = 56.
-- Center 3×3 home triangle; finished tokens park there with a counter.
+LuSystem is a modern, premium-quality Ludo game for Android with a personal Windows
+server backend ("LuServer") that streams content and realtime messages to players.
 
-### 2.2 Turn rules
-1. Roll one die (fair, host-authoritative in multiplayer).
-2. **Enter the board with a 6** (option: also 1) from base.
-3. Move one legal token clockwise exactly the rolled number.
-4. **Exact roll required to finish** (step 56); overshooting home is not a legal move.
-5. **Capture**: landing on a single opponent token on a non-safe cell sends it back to base.
-   - A stack of ≥2 same-color tokens on one cell is **safe** (cannot be captured).
-6. **Extra roll** after: rolling a 6, capturing, or bringing a token home. (Option: cap extra rolls.)
-7. **Three consecutive 6s** forfeit the turn (option, default on).
-8. If no legal move exists, turn passes automatically (with a short "no move" indicator).
-
-### 2.3 Match flow
-- 2–4 players. Player colors fixed by seat (R→G→Y→B order for the number of players).
-- First to bring **all 4 tokens home** wins; play can continue for 2nd/3rd place (option).
-- Turn timer option (15/30/45 s, auto-picks best move on timeout; default off).
-- Dice are rolled by the **host device** in every networked mode — one source of truth, events broadcast to all players (deterministic log, see `NETWORK_PROTOCOL.md`).
-
-### 2.4 Rule options (per match, host decides)
-| Option | Default |
-|---|---|
-| Enter on 6 only (vs 6 or 1) | 6 only |
-| Triple-6 forfeits turn | On |
-| Stack-of-2 safe | On |
-| Extra roll on capture | On |
-| Extra roll on finishing a token | On |
-| Continue after winner (2nd/3rd place) | On |
-| Turn timer | Off |
+1. **Gorgeous & fluid** — 60 fps canvas rendering, physics-based motion, particles, glow,
+   squash-and-stretch, haptics and synthesized sound. Nothing static.
+2. **Play anywhere** — 6 modes: Pass & Play, VS AI, Same-WiFi, Hotspot, Bluetooth, and
+   LuServer Online (relayed through your own Windows server).
+3. **Yours to customize** — deep rule settings, 6 color themes × light/dark + Material You
+   dynamic color, board skins, token skins, dice skins.
+4. **A living economy** — premium 3D `.obj` items live on your Windows server; players
+   request them, you approve, the server streams the item straight into the player's phone.
+5. **Always connected** — the app keeps a persistent Cloudflare tunnel link alive with an
+   auto-restart watchdog, so the server can reach every online player at any time: realtime
+   notifications with images, gifted premium items, and live gifts with no restart needed.
+6. **Self-updating** — both apps check GitHub Releases, download in the background, and
+   install only after the user approves.
 
 ---
 
-## 3. Game modes
+## 2. Gameplay — Core Rules (classic Ludo)
 
-| Mode | Devices | Transport | Internet |
-|---|---|---|---|
-| **Pass & Play** | 1 | local | no |
-| **vs AI** | 1 (+AI seats) | local | no |
-| **Same WiFi** | 2–4 | host's embedded HTTP server (port 4761), players join by host IP/QR-text | no |
-| **Hotspot share** | 2–4 | host starts Android **LocalOnlyHotspot**, shows SSID+password, guests connect, then same as Same WiFi | no |
-| **Bluetooth share** | 2–4 | RFCOMM sockets (host discoverable, SPP UUID `8f1d3a20-...`), same JSON protocol | no |
-| **Tunnel share** | 2–4 | host runs **bundled `libcloudflared`** (from `nativeLibraryDir`) → `trycloudflare.com` URL, guests join over HTTPS | yes (free quick tunnel) |
-| **Premium server link** | 1 | app ↔ owner's Windows server over its Cloudflare tunnel (catalog, requests, gifts, notifications, status) | yes |
+- Board: classic 15×15 cross layout, 52-cell main ring, 4 home columns (5 cells + center).
+- 2–4 players, 4 tokens each. Turn order clockwise: Red → Green → Yellow → Blue.
+- A token leaves the yard only on a **6**. Rolling a 6 grants an extra roll.
+- Tokens move clockwise; landing on an opponent's single token **captures** it (sent home),
+  granting an extra roll (optional rule).
+- **Safe cells**: 8 per ring (4 colored starts + 4 stars). Capturing not allowed there.
+  Own tokens always stack safely on the same cell.
+- Optional **blocking**: 2+ own tokens on a cell block opponents from passing.
+- Three consecutive 6s forfeit the turn (optional rule).
+- Entering home requires an **exact** roll count from the home entrance (optional rule).
+- Finishing all 4 tokens wins; play continues for 2nd/3rd place (optional).
 
-Any mix of **local seats + AI + remote humans** is allowed (e.g. 2 humans on WiFi + 1 AI).
+### 2.1 Rule customization (Settings → Rules)
 
----
-
-## 4. AI design (3 levels)
-
-- **Easy**: uniform random legal move.
-- **Normal**: weighted heuristics — finish > capture > escape danger > enter board > advance furthest, with small noise.
-- **Hard**: full heuristic scoring with lookahead of danger squares after the move
-  (opponent distance-6/1 threat map), stack creation, blocking near own start,
-  endgame exact-roll awareness, no noise. Runs in <1 ms per decision on a phone.
-
-AI plays deterministically per seed when remote-synced (host-computed), so all
-devices show identical decisions.
-
----
-
-## 5. UX / screens / art / sound
-
-**Screens**: Splash → Main menu → (Play: Pass&Play / vs AI / WiFi / Hotspot / Bluetooth / Tunnel) →
-Lobby (seats, colors, names, remote player list, rule options) → Game → Result.
-Plus: **Premium Shop**, Settings, Tunnel share panel, in-game notification overlay.
-
-**Board rendering**: single custom `BoardView` (Canvas, Choreographer-driven):
-rounded cells, colored start/home-column cells, star icons on safe cells, entry arrows,
-4 base yards with slots, center home triangles, token shadows + step-by-step movement
-animation (~120 ms/step), dice shake animation, capture flash, finish sparkle,
-winner confetti. Premium themes recolor all of this live.
-
-**Sound**: small synthesized set (`dice_roll`, `move_tick`, `capture`, `finish`, `win`,
-`notify`) shipped in `res/raw`; premium sound packs mark `restartNeeded` (see §7).
-
-**Localization**: English base, string resources ready for translation.
-
----
-
-## 6. Android permissions (all declared, runtime-requested where needed)
-
-| Permission | Why |
-|---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | gameplay over WiFi/tunnel + premium server |
-| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | find host IP on LAN; start LocalOnlyHotspot |
-| `NEARBY_WIFI_DEVICES` (API 33+) | hotspot/P2P without location |
-| `ACCESS_FINE_LOCATION` | required by Android for BT scan < API 31 & hotspot info |
-| `BLUETOOTH` / `BLUETOOTH_ADMIN` (maxSdk 30) | legacy BT connect/discover |
-| `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (API 31+) | BT multiplayer |
-| `POST_NOTIFICATIONS` (API 33+) | server notifications with images |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `WAKE_LOCK` | keep host/lobby alive while hosting |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | reliable hosting (user-confirmed prompt) |
-
-No storage, contacts, camera, or location tracking beyond what Android itself
-requires for BT/hotspot. Full rationale shown to the user in Settings → About.
-
----
-
-## 7. Premium item system (obj files)
-
-### 7.1 Item model
-A premium item = **obj package**: `<itemId>.obj` (the asset payload) +
-`<itemId>.meta.json` (descriptor) + `<itemId>.png` (icon). Types:
-
-| Type | Payload | Applies |
+| Rule | Default | Options |
 |---|---|---|
-| `board_theme` | JSON palette/layout overrides + optional texture PNG | **live** |
-| `token_skin` | JSON shape/colors/glow params | **live** |
-| `dice_skin` | JSON colors/pip styles | **live** |
-| `effect_pack` | JSON particle params (capture/finish) | **live** |
-| `sound_pack` | ZIP of sounds (loaded by SoundPool at boot) | **restart needed** |
+| Tokens per player | 4 | 2 / 3 / 4 |
+| Roll to leave yard | 6 | 6 / any |
+| Extra roll on 6 | on | on/off |
+| Extra roll on capture | on | on/off |
+| Extra roll on reaching home | on | on/off |
+| Exact roll to finish | on | on/off |
+| Blocking stacks | off | on/off |
+| Three 6s forfeits turn | on | on/off |
+| Auto-pass when no legal move | on | on/off |
+| Turn timer | off | 15s / 30s / 60s |
 
-`meta.json` carries `hotApply: true|false` — the client honors it: live items are
-installed into the app's **game obj memory dir** (`filesDir/premium/`) and pushed
-into the running `ItemStore`/`ThemeManager` immediately; restart-required items show
-a clear dialog ("Restart needed to use X"). The server dashboard can push gifts to
-**all active users or selected users** at any time.
+Presets: **Classic** (defaults) · **Quick** (2 tokens, any roll releases, no exact finish)
+· **Marathon** (blocking on, no extra rolls).
 
-### 7.2 Flows
-1. **Request**: player opens Premium Shop → catalog from server → taps *Request* →
-   server queues the request → owner's dashboard shows it (player, item, time) →
-   **Approve** grants + pushes the obj to that player instantly; **Deny** sends a polite notification.
-2. **Gift**: owner opens Gifts page → picks item + players (or *all active*) → server
-   pushes signed gift events → phones download, verify (LXA event signature), install,
-   hot-apply, and show "Premium item received: X — applied!".
-3. **Server upload path**: all premium obj files live in the server's **premium obj
-   memory dir** (shown on the dashboard), exposed **only through the Cloudflare
-   tunnel** with LXA-session auth — the server uploads (pushes) items directly into
-   the requesting user's phone obj dir over that tunnel.
+### 2.2 AI opponents
 
-### 7.3 Premium Shop UX
-Owned items grid with live preview; requested items show status (pending/approved);
-themes apply instantly via a preview banner ("Tap to try live — changes your board now").
+Three difficulties with distinct personalities:
 
----
+- **Rookie** — greedy scoring with 40% random noise; rarely sees captures.
+- **Smart** — full heuristic scoring: progress, capture value, landing safety, entering
+  home column, finishing, escape-from-danger.
+- **Master** — adds opponent threat modeling: for each candidate move it computes the
+  probability (1/6 per distance) that any opponent can capture the moved token next turn,
+  weighs future mobility, and plays endgame token-priority (advance the leading token).
 
-## 8. Realtime notifications with images (server → players)
-
-- Owner composes **title + body + image** (any local image; server stores it in its assets dir).
-- Target: **broadcast to all active users** or **specific selected users**.
-- Delivery: held long-poll (`/api/events`) pushes instantly while a player is active;
-  events persist server-side (7-day TTL) with per-device cursors, so offline players
-  receive them on next connect.
-- Phone UX: in-app rich overlay (image shown large) **and** an Android system
-  notification (big-picture style, `POST_NOTIFICATIONS`). Tap → opens the app /
-  Premium Shop. Notification history kept in-app.
+AI think delay 600–1200 ms with animated "thinking" indicator; never blocks the UI thread.
 
 ---
 
-## 9. Security — LXA-1 (no passwords)
+## 3. Board & Geometry
 
-Custom handshake, fully specified in [`AUTH_SPEC.md`](AUTH_SPEC.md):
-- Shared build-time **LuKey** (256-bit) — in the APK (obfuscated) and in server settings.
-- `hello` → HMAC proof (device-scoped, day-scoped key) → server challenge → session token.
-- Replay protection (nonce cache + ±90 s time window), constant-time compares.
-- Every event (gift/notification) is HMAC-signed; `server/tunnel.json` in this repo is
-  signed so clients can verify the tunnel URL is genuinely from the owner's server.
-
----
-
-## 10. Windows server (LuSystem Server) — owner software
-
-WinUI 3 desktop app (.NET 8) + embedded Kestrel; published in the separate repo
-`lusystem-server`. Dashboard features:
-
-- **Players**: live cards — online/offline dot, player name, device model, Android
-  version, app version, IP, last seen, **match status** (idle / in lobby / playing X-vs-Y /
-  finished), owned premium items count.
-- **Premium Catalog**: manage obj items (add .obj + icon + metadata, mark hot-apply
-  vs restart-needed), shows the obj memory dir, open-folder button.
-- **Requests**: approve/deny incoming item requests (auto-push on approve).
-- **Notifications**: composer with image, broadcast or targeted; delivery + read log.
-- **Gifts**: item + target selection (all active / chosen players), instant push, grant history.
-- **Tunnel**: embedded **cloudflared** manager (quick tunnel or named tunnel token),
-  auto-restart, and **auto-update of the tunnel URL to `server/tunnel.json` in this
-  GitHub repo on every tunnel start** (clients auto-pick the new link).
-- **Settings**: LXA secret/LuKey, port, GitHub repo+token, data dir.
-- **Logs**: live ring-buffer log view.
+- 15×15 grid, cell coordinate `(col, row)`, origin top-left.
+- Yards: 6×6 at the four corners (Red TL, Green TR, Yellow BR, Blue BL).
+- Ring path: 52 cells generated programmatically and validated by unit test
+  (uniqueness, adjacency, start offsets 0/13/26/39).
+- Home columns: 5 colored cells per player entering the center goal.
+- Safe cells at ring indices 0, 8, 13, 21, 26, 34, 39, 47.
+- Rendering: `GameBoardView` (custom `View`) draws board skin (colors, path, textures,
+  background) + tokens with elevation shadows + dice + effects. Zoom & pan for small
+  screens; hit-testing maps touch → cell → token.
 
 ---
 
-## 11. Cloudflare tunnel integration
+## 4. Game Modes
 
-- **Android**: official `libcloudflared` (arm64-v8a, Android 24+) **bundled** in the APK
-  (`jniLibs/arm64-v8a/libcloudflared.so`, ~28 MB) and executed from
-  `nativeLibraryDir` for **Tunnel share** hosting (quick tunnel, no account needed).
-- **Windows server**: server app manages `cloudflared.exe`; every tunnel start pushes
-  the fresh URL + HMAC signature to `server/tunnel.json` here; phones auto-update the
-  server link on app start and every 15 minutes, with signature verification.
+| Mode | Transport | Authority | Players |
+|---|---|---|---|
+| Pass & Play | same device | local engine | 2–4 |
+| VS AI | same device | local engine | 1 human + 1–3 AI |
+| Same WiFi | embedded HTTP server on host, UDP discovery | host device | 2–4 |
+| Hotspot | same as WiFi; host phone's hotspot, clients auto-detect gateway IP | host device | 2–4 |
+| Bluetooth | RFCOMM socket, JSON-line protocol | host device | 2–4 |
+| LuServer Online | HTTP relay via your Windows server tunnel (LXA-secured) | host device (server relays) | 2–4 |
 
----
+All network modes share one message protocol (§8), so lobby, game and chat behave
+identically. The host runs the authoritative engine and broadcasts state snapshots;
+clients send intents (roll, move, chat) and render snapshots.
 
-## 12. Testing & QA plan
+**Same WiFi:** host runs an embedded HTTP server (port 7780) and announces itself via UDP
+broadcast (port 7781) every 2 s; clients list discovered hosts by name.
 
-| Layer | Check |
-|---|---|
-| Engine unit tests (JVM) | rules, capture/safe/finish edge cases, 3-six rule, determinism, AI legality |
-| AI test | hard AI beats easy AI ≥85% over 200 seeded games |
-| Protocol test (Linux) | headless server core + scripted client: hello/LXA, events, status, catalog, request→approve→gift→install, notification with image, tunnel.json push |
-| Robolectric visual test | render real `BoardView`/game UI to PNGs at multiple states; inspect |
-| Android build | local release build + GitHub Actions CI on push |
-| Windows build | GitHub Actions `windows-latest` builds & publishes WinUI app; core logic tested on Linux |
-| Release | signed APK attached to GitHub Release; server zip attached to its Release |
+**Hotspot:** the host enables the phone hotspot via system quick-settings (no restricted
+APIs); the game auto-detects that the device is the DHCP gateway (typically
+`192.168.43.1`), shows a big "Host at 192.168.43.x" banner, and clients joining the
+hotspot discover the host automatically (same UDP discovery on the hotspot subnet).
 
----
+**Bluetooth:** host advertises RFCOMM service `lusystem`; pairing handled by the system
+UI; discovered devices listed by friendly name.
 
-## 13. Release plan
-
-| Repo | Artifact |
-|---|---|
-| `mythos0/lusystem` | `LuSystem-v1.0.0.apk` (signed, arm64-v8a, bundled cloudflared) + docs + visual-check screenshots |
-| `mythos0/lusystem-server` | `LuSystemServer-v1.0.0-win64.zip` (self-contained WinUI 3 app + `README` for cloudflared.exe) |
-
-Versioning: semver; releases tagged `vX.Y.Z`.
+**LuServer Online:** host creates a room on the server, gets a 6-char code, players join
+by code; the server relays messages between room members (no game logic on the server)
+and tracks match status for the dashboard.
 
 ---
 
-## 14. Roadmap (post v1.0)
+## 5. Premium Content System
 
-- v1.1: replay sharing (deterministic match log), more themes, quick-chat emotes
-- v1.2: named tunnel config UI in-app, per-item trial timers
-- v1.3: season leaderboard on server, rematch invites via notification deep-link
+Everything is an **item bundle**:
+
+```
+<itemId>/
+  manifest.json   { id, name, type, appliesTo, version, requiresRestart, icon, author }
+  <files...>      *.obj, *.mtl, *.png (textures), *.json (palette/theme)
+```
+
+Item types: `board` (skin colors + textures + background), `token` (3D `.obj` mesh),
+`dice` (3D `.obj` mesh + material), `theme` (palette), `sfx` (future).
+
+- **Free items** ship inside the APK (`assets/content/free/…`).
+- **Premium items** live only on the Windows server in `PremiumLibrary/`. The app's
+  Premium Store lists the server catalog (fetched through the tunnel) plus installed items.
+- **Request flow:** player taps *Request* → `POST /api/premium/request` (LXA-signed) →
+  the request appears on the server dashboard → owner approves → server **pushes the
+  bundle directly into the player's phone** through that device's own Cloudflare tunnel
+  (`POST /device/gift`, LXA-encrypted) → phone verifies signature, installs to
+  `filesDir/content/<itemId>/`, emits a hot-reload event → the new board/token/dice is
+  immediately usable **without app restart**. If a manifest declares
+  `requiresRestart: true`, the app shows a "Restart needed" dialog instead.
+- **Gift flow (server-initiated):** the server owner selects any item + any connected
+  device (or *all active*) and sends it as a gift — same push path, with an in-app gift
+  box animation and a system notification.
+- 3D items are rendered by the app's built-in software rasterizer (`Obj3d`): `.obj`
+  parser (v/vt/vn/f), `.mtl` colors, painter's-algorithm + depth-buffer, per-frame
+  rotation matrices. Premium tokens/dice animate exactly like built-in ones.
+
+---
+
+## 6. Design System (the "best modern look")
+
+**Material 3**, DayNight, dynamic color (Android 12+), 6 hand-tuned palettes:
+
+| Theme | Primary | Accent |
+|---|---|---|
+| Classic Green | #1B7A43 | #FFC107 |
+| Royal Purple | #6750A4 | #FFD24C |
+| Midnight Neon | #101418 / #00E5FF | #FF4081 |
+| Ocean | #0277BD | #4DD0E1 |
+| Sunset | #E65100 | #FFD180 |
+| Forest | #33691E | #AED581 |
+
+Typography: Google Sans-style (system sans) — display 32/28, headline 24, body 16.
+
+**Motion catalog (all implemented in-code):**
+splash logo orbit-in · menu cards staggered entrance + press scale · board cascade
+fade-in · token hop with parabolic arc + squash-stretch + trail particles + haptic ticks
+· capture burst + screen shake + captured token flies home · 3D dice tumble with
+deceleration + rattle sound · golden glow pulse on 6 · star sparkle on safe cells ·
+confetti + fanfare on token finish · full-screen fireworks + podium on win · pulsing
+halos on movable tokens + destination glow · rotating turn ring · slide-in banners with
+blur backdrop · gift box open animation + shine sweep · theme crossfade.
+Animation speed setting (0.5× / 1× / 2×) and "reduce motion" toggle.
+
+**Haptics:** tick per hop, thud on capture, double-tap on six, fanfare pattern on win.
+**Sound:** fully synthesized at runtime (AudioTrack) — no licensed assets: dice rattle
+(filtered noise), tick (short sine burst), capture (low thud), win (arpeggio), notify
+chime. Volume + mute toggles.
+
+---
+
+## 7. Screens
+
+1. **Splash** — animated logo, auto-advance; checks updates + server link in background.
+2. **Home** — mode cards (Pass & Play, VS AI, Same WiFi, Hotspot, Bluetooth, LuServer
+   Online), profile chip (avatar/name editable), Premium Store, Settings, connection
+   status pill (LuServer: Online/Offline + link quality).
+3. **Lobby** — player slots (human/AI/remote), colors, rule preset + advanced rules,
+   mode-specific connect UI (host list / hotspot banner / bluetooth scan / room code),
+   chat when networked, start button (host).
+4. **Game** — board view, dice, player dock with avatars + progress + turn ring, chat
+   drawer (networked), auto-zoom, winner overlay with podium + confetti, rematch.
+5. **Premium Store** — tabs: Catalog (server) / My Items; item cards with 3D preview
+   rotation, owned/equipped badges, Request button, gift received banner.
+6. **Settings** — Rules, Appearance (theme, dark mode, dynamic color, board/token/dice
+   skin pickers), Audio & haptics, Connection (stay-connected toggle, server link info,
+   tunnel state), App update (check now + channel), About.
+
+---
+
+## 8. Network Protocol (nearby + online)
+
+Envelope (JSON, UTF-8): `{t:<type>, id:<msgId>, r:<roomId>, from:<playerId>, ts, d:{…}}`
+
+| Message | Direction | Purpose |
+|---|---|---|
+| `hello` | client→host | join: name, avatar, color preference, appVer |
+| `welcome` | host→client | player id, seat, full lobby state |
+| `lobby` | host→all | lobby snapshot (players, rules, ready) |
+| `start` | host→all | match starts, seed, config |
+| `roll` | player→host | request dice roll (host rolls authoritative RNG) |
+| `rolled` | host→all | dice value + animation seed |
+| `move` | player→host | chosen move (token id) |
+| `state` | host→all | full authoritative snapshot after each action |
+| `chat` | any | text bubble |
+| `leave` | any | graceful exit |
+| `bye` | host→all | match ended, standings |
+
+HTTP framing (WiFi/hotspot/online): `POST /room/<id>/msg` + `GET /room/<id>/poll?since=`
+(long-poll 15 s). Bluetooth framing: newline-delimited JSON over RFCOMM.
+Host reconciles: late joiners get `welcome` + `state`; disconnects auto-pass after timer.
+
+---
+
+## 9. LuServer — Windows Server Software (WinUI 3 + .NET 8)
+
+Runs on your PC, exposed through Cloudflare Tunnel. Two processes in one app:
+
+- **Core (headless library, cross-platform):** Kestrel API + all logic. Also runs on
+  Linux for CI/tests.
+- **WinUI 3 shell (Windows 10 1809+):** dashboard UI, tray icon, auto-start option.
+
+### 9.1 Dashboard data (live)
+Devices grid: name, model, Android version, app version, status (Online / Offline /
+Seen Xm ago), **connection mode & match status** (in menu / in match: mode, players,
+turn color, duration, moves), tunnel URL, last heartbeat. Stat cards: online devices,
+active matches, pending requests, gifts & notifications sent, tunnel state.
+
+### 9.2 Owner actions
+- **Premium Requests** queue: device, item, timestamp → Approve / Deny (approve pushes
+  the bundle to the device immediately).
+- **Gifts:** pick item × pick device(s) (or *all active*) → send; history with delivery
+  receipts.
+- **Notifications:** composer — title, rich message, optional image (JPG/PNG, inlined
+  ≤ 1 MB), audience = all active devices or selected devices → realtime push; history
+  with per-device delivery status.
+- **Catalog:** manage `PremiumLibrary/` (scan folder, add item, edit metadata).
+- **Rooms:** live relay rooms (code, players, state, turns).
+- **Settings:** server name, API port (default 7788), cloudflared path, autostart with
+  Windows, minimize to tray, GitHub token (stored with DPAPI), repo + link file path,
+  update channel, check-for-updates.
+- **Logs:** live filtered log stream.
+
+### 9.3 Tunnel & link publishing
+`TunnelManager` launches `cloudflared tunnel --url http://127.0.0.1:7788
+--no-autoupdate`, parses the temporary `*.trycloudflare.com` URL from output, and on
+**every** (re)start of the tunnel publishes the link to GitHub:
+`config/server-link.json` in the game repo via the GitHub Contents API. All active
+players auto-discover the current link by polling that file (§10.4) — no manual config
+ever. The tunnel auto-restarts (exponential backoff) if cloudflared dies.
+
+---
+
+## 10. LXA — LuSystem Exchange Auth (passwordless, server↔app only)
+
+Goals: no passwords; only the LuServer app and the exact device can use the links;
+anything captured in between (including the GitHub-published file) is useless to an
+observer.
+
+### 10.1 Device registration
+1. App generates (once, at first launch): `deviceId` (UUIDv4) + **EC P-256 keypair**.
+2. `POST /api/device/register` `{deviceId, ecPub, tunnelUrl, profile}` signed with a
+   protocol constant key (LXA-KDF1 custom mix — the "only works between my server and
+   the game" layer).
+3. Server replies with `deviceSecret` (32 B random) encrypted via **ECDH**
+   (ephemeral server key × device public key) through **AES-256-GCM**.
+4. Every later device→server request carries headers
+   `LXA-Device, LXA-Timestamp, LXA-Nonce, LXA-Signature =
+   HMAC-SHA256(deviceSecret, "LXA1|DEVICE|id|ts|nonce|method|path|sha256(body)")`;
+   server enforces ±120 s skew + nonce replay cache + constant-time compare.
+
+### 10.2 Server→phone pushes (through the phone's tunnel)
+Body fully **AES-256-GCM encrypted** with a key derived from `deviceSecret`
+(LXA-KDF2). Headers carry `LXA-Push-*` HMAC signature. The phone's endpoint rejects
+anything unsigned/invalid — knowing the `trycloudflare.com` URL is worthless without
+the device secret. TLS terminates at Cloudflare edge; the tunnel carries the encrypted
+payload end-to-end into the app.
+
+### 10.3 LXA-KDF1 / KDF2 (custom mix)
+KDF1: domain-separated seed → 8 rounds of rotate-xor-whiten (custom permutation
+tables baked into both binaries) → HKDF-SHA256 extract/expand. KDF2: HKDF-SHA256 with
+salt = "LXA1|" + deviceId. Full reference implementation in
+`net/lxa/Lxa.kt` and `LuServer.Core/LxaCrypto.cs` (cross-tested for byte equality).
+
+### 10.4 Link discovery file (`config/server-link.json`)
+Published content: `{"v":1,"epoch":<unix>,"s":"<base64>"}` where `s` is
+AES-256-GCM ciphertext (key from KDF1("LUSYSTEM-LINK")) of
+`{"url","ts","epoch","name"}`. Apps poll the raw GitHub URL every 60 s and on
+connectivity changes; outsiders see only ciphertext; the URL alone cannot call the API
+without per-device LXA credentials.
+
+---
+
+## 11. Always-On Connection (Android)
+
+`LuLinkService` — foreground service (type `dataSync`), started at app launch when
+"Stay connected" is on (default on), plus `RECEIVE_BOOT_COMPLETED` receiver:
+
+1. Starts the bundled **cloudflared** ARM64 binary (`libcloudflared.so` exec'd from
+   `nativeLibraryDir`) with a quick tunnel pointing at the app's local push listener
+   (`127.0.0.1:7782`).
+2. Parses the assigned `*.trycloudflare.com` URL and **registers it with LuServer**
+   (LXA-signed) — this is how the server can push directly into the phone.
+3. **Watchdog (15 s):** process alive? URL still valid? heartbeat registered?
+   On failure: restart cloudflared + re-register (exponential backoff, 5 attempts,
+   then 5-minute retry loop). Network changes trigger immediate restart.
+4. Heartbeat every 60 s carries the **match status** shown on the dashboard.
+5. Fallback channel: if the phone tunnel is momentarily down, queued
+   notifications/gifts are delivered via server long-poll (`GET /api/poll`) the moment
+   the app reconnects — nothing is lost.
+6. Persistent notification shows connection state; battery impact is minimal
+   (cloudflared idle traffic is a few keepalives/min).
+
+---
+
+## 12. Self-Update via GitHub Releases (both apps)
+
+- Check on launch + every 6 h + manual "Check now". Compares `versionCode`/assembly
+  version against the latest release of the respective repo (GitHub API, anonymous).
+- Downloads the release asset in the background (APK / server zip) and verifies
+  SHA-256 against the published `checksums.txt`.
+- Shows an **in-app banner + system notification**: "Update available — what's new".
+- Installs **only after explicit user approval**:
+  - Android: `REQUEST_INSTALL_PACKAGES` + FileProvider install intent.
+  - Windows: extracts to `.update/`, runs `updater.cmd` (renames folders, restarts app).
+- Updates are signed with the same key → they install over the previous version.
+
+---
+
+## 13. Android Permissions Matrix
+
+| Permission | Why | Since |
+|---|---|---|
+| INTERNET, ACCESS_NETWORK_STATE | online play, server link, updates | all |
+| ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE | LAN discovery, gateway detect | all |
+| NEARBY_WIFI_DEVICES (neverForLocation) | hotspot/LAN discovery UI | 33 |
+| BLUETOOTH_CONNECT, BLUETOOTH_SCAN (neverForLocation) | BT multiplayer | 31 |
+| BLUETOOTH, BLUETOOTH_ADMIN, ACCESS_COARSE_LOCATION (maxSdk 30) | BT multiplayer ≤ Android 11 | ≤30 |
+| FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC | always-on link service | 34 type |
+| POST_NOTIFICATIONS | notifications & gifts | 33 |
+| RECEIVE_BOOT_COMPLETED | restart link service after reboot | all |
+| REQUEST_INSTALL_PACKAGES | self-update install | O |
+| VIBRATE, WAKE_LOCK | haptics, watchdog wakeups | all |
+
+No location is ever collected; `neverForLocation` flags set where applicable.
+
+---
+
+## 14. Tech Stack & Repos
+
+**Android** (`mythos0/lusystem`): Kotlin 2.0, minSdk 24 (matches cloudflared binary),
+target/compileSdk 35, AGP 8.7, no third-party runtime dependencies (org.json,
+javax.crypto, java.net only) except AndroidX (appcompat/material/recyclerview/
+constraintlayout/core-ktx/lifecycle). Robolectric 4.14 for render + unit tests.
+Bundled native: `jniLibs/arm64-v8a/libcloudflared.so` (28 MB).
+
+**Server** (`mythos0/lusystem-server`): .NET 8; `LuServer.Core` (cross-platform: Kestrel,
+LXA, registry, catalog, tunnel, GitHub updater) + `LuServer.WinUI` (WinUI 3 unpackaged,
+Windows App SDK 1.5). CI: GitHub Actions windows-latest builds + attaches the zip to
+releases. Core logic integration-tested on Linux.
+
+**Versioning:** semver `MAJOR.MINOR.PATCH`, `versionCode` = `MAJOR*10000+MINOR*100+PATCH`.
+
+---
+
+## 15. Testing & QA
+
+1. **Unit:** rules engine (all rule toggles), geometry, AI legality, LXA vectors
+   (cross-language: Kotlin vectors = C# vectors), protocol encode/decode.
+2. **Render smoke (Robolectric, native graphics):** real screenshots of Home, Lobby,
+   Game (mid-match), Premium Store, Settings, banners → PNG files reviewed visually.
+3. **Server functional (Linux):** run Core headless; scripted device simulator performs
+   registration → heartbeat → premium request → admin approve → gift push →
+   notification with image → link file published to GitHub; assertions on every step.
+4. **Instrumented manual checklist:** each mode on real devices, BT pairing, hotspot
+   with 3 phones, tunnel reconnect after airplane mode.
+
+## 16. Release Plan
+
+- `lusystem` — tag `v1.0.0`: signed APK asset + `checksums.txt`. CI builds on every
+  push (build check only; releases are signed locally for signature stability).
+- `lusystem-server` — tag `v1.0.0`: GitHub Action (triggered by release publish) builds
+  the WinUI app, zips `LuServer-vX.Y.Z-win-x64.zip` (includes `cloudflared.exe`
+  download note, updater, README) and attaches it to the release.
+- Both apps self-update from these releases (§12).
+
+## 17. Roadmap (post-1.0)
+
+Ranked seasons & ELO, voice chat, 6-player board variant, item gifting between players,
+server-side tournaments, plugin rules, Wear OS companion.

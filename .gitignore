@@ -1,20 +1,30 @@
 # Android
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/*.jks
-android/keystore.properties
 *.apk
 *.aab
-!docs/**/*.png
+*.ap_
+*.dex
+bin/
+gen/
+out/
+build/
+local.properties
+.gradle/
+*.keystore
+!debug.keystore
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
 
 # Server
-server-bin/
+obj/
+packages/
+.vs/
+*.user
+publish/
+artifacts/
 
 # Misc
 .DS_Store
 *.log
-.idea/
-*.iml
-.vscode/

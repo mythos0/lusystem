@@ -1,0 +1,7 @@
+{
+  "url": null,
+  "serverPublicId": null,
+  "updatedAt": 0,
+  "sig": null,
+  "note": "LuSystem server tunnel link placeholder. The owner's Windows server rewrites this file automatically (with signature) every time its Cloudflare tunnel starts. Clients treat url=null as 'server offline' and retry."
+}

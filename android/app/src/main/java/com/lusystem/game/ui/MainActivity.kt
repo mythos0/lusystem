@@ -17,15 +17,20 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.lusystem.game.coins.LusyWallet
+import com.lusystem.game.data.HistoryStore
 import com.lusystem.game.net.NotifyCenter
 import com.lusystem.game.net.ServerLink
 import com.lusystem.game.util.Sounds
+import com.lusystem.game.util.Updater
 
 class MainActivity : Activity() {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var serverChip: TextView
     private lateinit var notifBadge: TextView
+    private lateinit var walletText: TextView
+    private var updatePrompted = false
     private val statusUpdater = object : Runnable {
         override fun run() {
             serverChip.text = when (val s = ServerLink.state.value) {
@@ -54,6 +59,8 @@ class MainActivity : Activity() {
         NotifyCenter.overlayListener = { n -> runOnUiThread { showNotificationCard(n.title, n.body, n.bitmap) } }
         NotifyCenter.bannerListener = { m -> runOnUiThread { toastBanner(m) } }
         main.post(statusUpdater)
+        refreshWallet()
+        checkForUpdates()
     }
 
     override fun onPause() {
@@ -113,6 +120,15 @@ class MainActivity : Activity() {
         }
         col.addView(serverChip)
 
+        // wallet + stats line
+        walletText = TextView(this).apply {
+            setTextColor(Color.rgb(255, 215, 64))
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 0)
+        }
+        col.addView(walletText)
+
         scroll.addView(col)
         root.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -133,6 +149,24 @@ class MainActivity : Activity() {
 
     private fun go(mode: String) {
         startActivity(Intent(this, LobbyActivity::class.java).putExtra("mode", mode))
+    }
+
+    private fun refreshWallet() {
+        val b = LusyWallet.balance.value
+        val g = HistoryStore.totalGames()
+        val w = HistoryStore.wins()
+        walletText.text = if (g > 0) "LUSY $b  \u2022  $g games  \u2022  $w wins" else "LUSY $b"
+    }
+
+    private fun checkForUpdates() {
+        if (updatePrompted) return
+        updatePrompted = true
+        Thread({
+            val rel = Updater.check()
+            if (rel != null) {
+                runOnUiThread { Updater.promptAndInstall(this, rel) }
+            }
+        }, "update-check").start()
     }
 
     private fun showNotificationCard(title: String, body: String, bitmap: android.graphics.Bitmap?) {

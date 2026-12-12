@@ -3,7 +3,10 @@ package com.lusystem.game
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import com.lusystem.game.coins.LusyWallet
+import com.lusystem.game.data.HistoryStore
 import com.lusystem.game.net.BtHost
+import com.lusystem.game.net.LinkService
 import com.lusystem.game.net.NotifyCenter
 import com.lusystem.game.net.ServerLink
 import com.lusystem.game.premium.ItemStore
@@ -18,12 +21,17 @@ class LuApp : Application(), Application.ActivityLifecycleCallbacks {
 
     override fun onCreate() {
         super.onCreate()
+        HistoryStore.init(this)   // must init before LusyWallet (wallet writes coin txs)
+        LusyWallet.init(this)
         ItemStore.init(this)
         ThemeManager.init(this)
         Sounds.init(this)
         ServerLink.init(this)
         BtHost.appContextRef = this
         registerActivityLifecycleCallbacks(this)
+        // Always-on server link (gifts & notifications at any time) — starts only
+        // when the user has "stay connected" enabled (default on).
+        LinkService.startIfEnabled(this)
     }
 
     override fun onActivityStarted(activity: Activity) {

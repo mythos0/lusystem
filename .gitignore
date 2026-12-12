@@ -32,3 +32,7 @@ artifacts/
 # Signing secrets (keep out of the repo!)
 keystore.properties
 *.jks
+
+# signing (backup lives with the owner + private release asset)
+android/keystore.properties
+keystore/

@@ -19,8 +19,8 @@ android {
         applicationId = "com.lusystem.game"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 101
+        versionName = "1.0.1"
     }
 
     signingConfigs {
@@ -51,6 +51,16 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { test ->
+                // Robolectric resolves android-all jars with its own downloader,
+                // bypassing Gradle repositories; mirror keeps it off rate-limited
+                // repo.maven.apache.org (429s in CI sandboxes).
+                test.systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
+                // Mass-simulation size override: ./gradlew test -PsimCount=10000
+                (project.findProperty("simCount") as String?)?.let {
+                    test.systemProperty("lusystem.sim.count", it)
+                }
+            }
         }
     }
     packaging {

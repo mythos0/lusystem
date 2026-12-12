@@ -17,6 +17,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.lusystem.game.data.HistoryStore
 import com.lusystem.game.game.Board
 import com.lusystem.game.game.Engine
 import com.lusystem.game.game.GEvent
@@ -75,6 +76,8 @@ class GameActivity : Activity() {
     private val seatNames = HashMap<Int, String>()
     private val seatKinds = HashMap<Int, PlayerKind>()
     private var gameOver = false
+    private var moveCount = 0
+    private var matchStartMs = 0L
 
     // input plumbing
     @Volatile private var needRollSeat = -1
@@ -88,6 +91,7 @@ class GameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = intent.getIntExtra("mode", MODE_LOCAL)
+        matchStartMs = System.currentTimeMillis()
         buildUi()
         NotifyCenter.overlayListener = { n -> runOnUiThread { showNotificationCard(n.title, n.body, n.bitmap) } }
         NotifyCenter.bannerListener = { m -> runOnUiThread { showBanner(m) } }
@@ -223,8 +227,11 @@ class GameActivity : Activity() {
         board.players = eng.players
         board.updateTokens(eng.tokens)
         refreshSeats(eng.players)
-        // replay anything already emitted
-        handleEvents(eng.eventsSince(0).drop(1), animate = false)
+        // replay anything already emitted (match_start is events[0]; skip it)
+        handleEvents(eng.eventsSince(1), animate = false)
+        // The driver's first input prompt fired before this activity attached
+        // (startActivity is async) — re-request it now that our UI is live.
+        session.promptNow()
     }
 
     private fun setupGuest() {
@@ -304,6 +311,7 @@ class GameActivity : Activity() {
                     Sounds.play("dice")
                 }
                 is MoveEvent -> {
+                    moveCount++
                     lastMove = e
                 }
                 is HomeEvent -> Sounds.play("home")
@@ -525,6 +533,7 @@ class GameActivity : Activity() {
     private fun showResults(placements: List<Int>) {
         gameOver = true
         ServerLink.sendStatus("finished", force = true)
+        recordHistory(placements)
         val sb = StringBuilder()
         placements.forEachIndexed { i, seat ->
             sb.append("${i + 1}. ${seatNames[seat] ?: seatNamesDefault[seat]}\n")
@@ -540,6 +549,27 @@ class GameActivity : Activity() {
             .setNegativeButton("Keep looking") { d, _ -> d.dismiss() }
             .setOnCancelListener { }
             .show()
+    }
+
+    private fun recordHistory(placements: List<Int>) {
+        try {
+            val modeName = when (mode) {
+                MODE_GUEST -> "guest"
+                MODE_HOST -> "host"
+                else -> "local"
+            }
+            val mySeat = if (mode == MODE_GUEST) guest?.playerId ?: -1 else 0
+            val names = (0 until 4).filter { seatKinds.containsKey(it) }
+                .map { seatNames[it] ?: "Seat $it" }
+            HistoryStore.addGame(
+                modeName, 0, currentEngineLike().size, mySeat,
+                myPlace = (placements.indexOf(mySeat) + 1).coerceAtLeast(0),
+                placements = placements, playerNames = names,
+                coinsDelta = 0, moves = moveCount,
+                durationMs = System.currentTimeMillis() - matchStartMs
+            )
+        } catch (_: Exception) {
+        }
     }
 
     private fun endMatch() {

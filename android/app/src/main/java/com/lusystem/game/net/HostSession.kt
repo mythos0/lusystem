@@ -31,7 +31,9 @@ import java.util.concurrent.TimeUnit
 class MatchDriver(
     val engine: Engine,
     private val ui: Ui,
-    var remoteTimeoutMs: Long = 60000L
+    var remoteTimeoutMs: Long = 60000L,
+    /** Simulated AI thinking delay (600–1200ms feels human in-game; small in tests). */
+    var aiDelayMs: Long = 850L
 ) {
     interface Ui {
         fun onEvents(events: List<GEvent>)               // driver thread
@@ -49,8 +51,24 @@ class MatchDriver(
 
     fun start() {
         fireEvents(listOf(engine.events.first())) // match_start
+        // Emit the first TurnEvent so the just-opened GameActivity / guests replay
+        // it and know whose turn it is (engine state alone carries no event).
+        fireEvents(listOf(engine.turnEventForCurrent()))
         main.post { pumpUiState() }
         scheduleAiIfNeeded()
+    }
+
+    /**
+     * Re-deliver the current input requirement to the UI.
+     *
+     * GameActivity attaches AFTER start(): startActivity is async while this
+     * driver's first pumpUiState already ran on the main queue, so the first
+     * roll prompt went to the previous (stub) ui and was lost. GameActivity
+     * calls this once it is set up — without it the match would sit at
+     * "Starting match..." forever with ROLL disabled.
+     */
+    fun promptNow() {
+        main.post { pumpUiState() }
     }
 
     /** Roll for a LOCAL seat (host device, incl. pass & play). */
@@ -126,7 +144,7 @@ class MatchDriver(
         val seat = engine.turn
         val spec = engine.seats[seat] ?: return
         if (spec.kind == PlayerKind.AI) {
-            sched.schedule({ aiStep() }, 850, TimeUnit.MILLISECONDS)
+            sched.schedule({ aiStep() }, aiDelayMs, TimeUnit.MILLISECONDS)
         }
     }
 
@@ -495,6 +513,7 @@ class HostSession(
 
     fun hostRoll() = driver?.hostRoll()
     fun hostMove(token: Int) = driver?.hostMove(token) ?: false
+    fun promptNow() = driver?.promptNow()
 
     fun shutdown() {
         driver?.shutdown()

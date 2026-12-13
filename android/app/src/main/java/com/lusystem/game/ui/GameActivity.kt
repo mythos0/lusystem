@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -139,7 +140,13 @@ class GameActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(28, 12, 28, 40)
         }
-        dice = DiceView(this)
+        dice = DiceView(this).apply {
+            val t = ThemeManager.current
+            faceColor = t.diceFace
+            pipColor = t.dicePip
+            borderColor = t.diceBorder
+            onTapped = { onRollTapped() }
+        }
         bottom.addView(dice, LinearLayout.LayoutParams(160, 160))
         rollBtn = Button(this).apply {
             text = "ROLL"
@@ -333,13 +340,13 @@ class GameActivity : Activity() {
             board.updateTokens(currentTokens()) // pre-move view state handled below
             if (animate) {
                 animLock = true
-                board.animateMove(mv.player, mv.token, mv.path) {
+                board.animateMove(mv.player, mv.token, mv.path, mv.captures) {
                     animLock = false
                     board.updateTokens(currentTokens())
                     if (mv.captures.isNotEmpty()) Sounds.play("capture")
                     flushPendingInput()
                 }
-                // show victims returning after the mover lands (state already final in engine)
+                // victims stay on their cell, flash on landing, then fly home
             } else {
                 board.updateTokens(currentTokens())
                 flushPendingInput()
@@ -469,11 +476,22 @@ class GameActivity : Activity() {
         val tokens = currentTokens()
         for (p in 0 until 4) {
             val spec = specs.firstOrNull { it.seat == p }
+            val isTurn = currentTurnSeat() == p
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(8, 10, 8, 10)
-                setBackgroundColor(if (spec != null) Color.argb(60, 255, 255, 255) else Color.TRANSPARENT)
+                setPadding(10, 12, 10, 12)
+                background = GradientDrawable().apply {
+                    cornerRadius = 28f
+                    setColor(when {
+                        spec == null -> Color.TRANSPARENT
+                        isTurn -> Color.argb(70, 255, 255, 255)
+                        else -> Color.argb(38, 255, 255, 255)
+                    })
+                    if (spec != null) setStroke(
+                        if (isTurn) 4 else 2,
+                        if (isTurn) seatColors[p] else Color.argb(70, 255, 255, 255))
+                }
             }
             val kindTag = when (spec?.kind) {
                 PlayerKind.AI -> " (AI)"
@@ -483,8 +501,10 @@ class GameActivity : Activity() {
             }
             val name = TextView(this).apply {
                 text = (seatNames[p] ?: seatNamesDefault[p]) + kindTag
-                setTextColor(if (spec != null) seatColors[p] else Color.argb(90, 255, 255, 255))
+                setTextColor(if (spec != null) Color.WHITE else Color.argb(90, 255, 255, 255))
                 textSize = 12f
+                isAllCaps = false
+                setTypeface(typeface, if (isTurn) Typeface.BOLD else Typeface.NORMAL)
                 gravity = Gravity.CENTER
             }
             val home = TextView(this).apply {
@@ -494,11 +514,11 @@ class GameActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             val dot = View(this).apply {
-                setBackgroundColor(if (currentTurnSeat() == p) seatColors[p] else Color.TRANSPARENT)
+                setBackgroundColor(if (isTurn) seatColors[p] else Color.TRANSPARENT)
             }
             card.addView(name)
             card.addView(home)
-            card.addView(dot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 6))
+            card.addView(dot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 8))
             seatsRow.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
     }
